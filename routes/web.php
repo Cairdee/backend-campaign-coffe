@@ -13,9 +13,16 @@ Route::get('/test-email', function () {
 
     return 'Email berhasil dikirim!';
 });
+Route::get('/storage/{filename}', function ($filename) {
+    $path = storage_path('app/public/' . $filename);
+    if (file_exists($path)) {
+        return response()->file($path);
+    }
+    abort(404);
+})->where('filename', '.*');
 
 // Google Auth Route dengan middleware web
-Route::middleware('web')->group(function () {
-    Route::get('/auth/google', [AuthController::class, 'redirectToGoogle']);
-    Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback']);
-});
+// Route::middleware('web')->group(function () {
+//     Route::get('/auth/google', [AuthController::class, 'redirectToGoogle']);
+//     Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback']);
+// });

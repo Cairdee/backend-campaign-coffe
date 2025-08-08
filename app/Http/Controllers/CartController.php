@@ -72,4 +72,6 @@ class CartController extends Controller
 
         return $this->success(['message' => 'Item removed from cart']);
     }
+    
+
 }

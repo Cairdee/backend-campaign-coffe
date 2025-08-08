@@ -15,16 +15,25 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\Admin\ImageUploadController;
 
 // PUBLIC ROUTES
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->name('login');
 Route::post('/send-otp', [AuthController::class, 'sendOtp']);
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
-Route::post('/auth/google/token', [AuthController::class, 'loginWithGoogleToken']);
+Route::post('/api/auth/google/token', [AuthController::class, 'loginWithGoogleToken']);
 Route::get('/promotions', [PromotionController::class, 'index']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{id}', [ProductController::class,'show']);
+Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail']);
+Route::post('/reset-password', [ResetPasswordController::class, 'reset']);
+
+// Email Verification
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'emailVerify'])->name('verification.verify');
+Route::post('/email/resend', [AuthController::class, 'resendEmailVerification'])->middleware('throttle:6,1');
 
 // PROTECTED ROUTES
 Route::middleware('auth:sanctum')->group(function () {
@@ -39,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/cart', [CartController::class, 'index']);
     Route::post('/cart', [CartController::class, 'store']);
     Route::delete('/cart/{id}', [CartController::class, 'destroy']);
+    Route::delete('/cart/clear', [CartController::class, 'destroyAll']);
 
     // ORDER ROUTES
     Route::post('/checkout', [OrderController::class, 'checkout']);
@@ -48,6 +58,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // PAYMENT ROUTES
     Route::post('/payment', [PaymentController::class, 'createPayment']);
+    Route::post('/cancel-order', [PaymentController::class, 'cancelOrder']);
+    Route::post('/confirm-payment', [OrderController::class, 'confirmPayment']);
 });
 
 // MIDTRANS CALLBACK
@@ -87,6 +99,8 @@ Route::prefix('admin')->middleware('auth:sanctum')->group(function () {
     Route::post('/products', [ProductController::class, 'store']);
     Route::put('/products/{id}', [ProductController::class, 'update']);
     Route::delete('/products/{id}', [ProductController::class, 'destroy']);
+
+    Route::post('/upload-image', [ImageUploadController::class, 'uploadImage']);
 });
 
 //NOTIFICATIONS

@@ -25,7 +25,7 @@ class OtpService
             throw new \Exception("User not found");
         }
 
-        $otp = rand(100000, 999999);
+        $otp = str_pad(mt_rand(0, 999999), 6, '0', STR_PAD_LEFT);
 
         // Simpan OTP dengan transaction
         DB::beginTransaction();

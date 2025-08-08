@@ -32,7 +32,9 @@ class AdminController extends Controller
 {
     $month = $request->input('month'); // format: 2025-06
 
-    $query = Order::with(['user', 'items.product'])->where('status', 'completed');
+    // Ambil semua order yang statusnya paid atau completed
+    $query = Order::with(['user', 'items.product'])
+        ->whereIn('status', ['paid', 'completed']);
 
     if ($month) {
         $query->whereRaw("DATE_FORMAT(created_at, '%Y-%m') = ?", [$month]);
@@ -61,7 +63,7 @@ class AdminController extends Controller
         ];
     });
 
-    $totalEarnings = $orders->sum('total_price');
+    $totalEarnings = $orders->where('status', 'completed')->sum('total_price');
 
     return $this->success([
         'total' => (float) $totalEarnings,
@@ -73,31 +75,35 @@ public function orderHistory()
 {
     $orders = Order::with(['user', 'items.product'])
         ->whereIn('status', ['completed', 'delivered'])
-        ->orderBy('created_at', 'desc')
+        ->latest()
         ->get();
 
-    $ordersFormatted = $orders->map(function ($order) {
+    $orders = $orders->map(function ($order) {
         return [
             'id' => $order->id,
-            'customer_name' => $order->user ? $order->user->name : 'Customer',
+            'customer_name' => $order->user ? $order->user->name : null,
             'total_price' => (float) $order->total_price,
             'status' => $order->status,
             'order_type' => $order->order_type,
             'created_at' => $order->created_at->format('Y-m-d H:i'),
-            'items' => $order->items->map(function($item) {
+            'payment_method' => $order->payment_method,
+            'location' => $order->address,
+            'items' => $order->items->map(function ($item) {
                 return [
                     'id' => $item->id,
                     'product_id' => $item->product_id,
-                    'product_name' => $item->product ? $item->product->name : '',
+                    'product_name' => $item->product ? $item->product->name : null,
                     'product_image' => $item->product ? $item->product->image : null,
                     'price' => (float) $item->price,
                     'quantity' => (int) $item->quantity,
+                    'sugar' => $item->sugar,
+                    'temperature' => $item->temperature,
                 ];
             }),
         ];
     });
 
-    return $this->success($ordersFormatted);
+    return $this->success($orders);
 }
     public function earningsByMonth()
     {

@@ -19,7 +19,7 @@ class OtpMail extends Mailable
 
     public function build()
     {
-        return $this->subject('Your OTP Code')
-                    ->view('otp.otp');
+        return $this->subject('Permintaan Reset Password')
+                    ->view('otp.otpresetpassword');
     }
 }
