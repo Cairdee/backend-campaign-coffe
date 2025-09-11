@@ -9,6 +9,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Traits\ResponseApi;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+
 class AdminOrderController extends Controller
 {
     use ResponseApi;
@@ -46,6 +47,11 @@ class AdminOrderController extends Controller
         // Update status
         $order->status = $request->status;
         $order->save();
+
+        // Jika status diubah menjadi completed, update total sales
+        if ($request->status === 'completed' && $oldStatus !== 'completed') {
+            $this->updateMonthlySales($order->total_price);
+        }
 
         // Jika status diubah menjadi cancelled, kembalikan stok
         if ($request->status === 'cancelled' && $oldStatus !== 'cancelled') {
@@ -170,68 +176,37 @@ class AdminOrderController extends Controller
     }
 
     // Generate Invoice
-   public function generateInvoice($id)
-{
-    $order = Order::with('user', 'items.product')->findOrFail($id);
+    public function generateInvoice($id)
+    {
+        $order = Order::with('user', 'items.product')->findOrFail($id);
 
-    Log::info('Generating invoice for order ID: ' . $id, [
-        'order_id' => $order->id,
-        'user_name' => $order->user->name ?? 'Pelanggan',
-        'total_price' => $order->total_price,
-    ]);
+        Log::info('Generating invoice for order ID: ' . $id, [
+            'order_id' => $order->id,
+            'user_name' => $order->user->name ?? 'Pelanggan',
+            'total_price' => $order->total_price,
+        ]);
 
-    $imagePath = public_path('storage/images/logocampaigncoffe.png');
-    if (file_exists($imagePath)) {
-        Log::info('Image file found at: ' . $imagePath);
-        $type = pathinfo($imagePath, PATHINFO_EXTENSION);
-        $data = file_get_contents($imagePath);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
-    } else {
-        Log::warning('Image file not found at: ' . $imagePath);
-        $base64 = ''; // Fallback jika gambar tidak ada
+        $imagePath = public_path('storage/images/logocampaigncoffe.png');
+        if (file_exists($imagePath)) {
+            Log::info('Image file found at: ' . $imagePath);
+            $type = pathinfo($imagePath, PATHINFO_EXTENSION);
+            $data = file_get_contents($imagePath);
+            $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        } else {
+            Log::warning('Image file not found at: ' . $imagePath);
+            $base64 = ''; // Fallback jika gambar tidak ada
+        }
+
+        $pdf = Pdf::loadView('admin.invoice', compact('order', 'base64'));
+
+        Log::info('PDF generated successfully for order ID: ' . $id);
+
+        return $pdf->stream('invoice_order_' . $order->id . '.pdf');
     }
-
-    $pdf = Pdf::loadView('admin.invoice', compact('order', 'base64'));
-
-    Log::info('PDF generated successfully for order ID: ' . $id);
-
-    return $pdf->stream('invoice_order_' . $order->id . '.pdf');
-}
 
     // Helper untuk format order
     private function formatOrder($order)
-{
-    return [
-        'id' => $order->id,
-        'customer_name' => $order->user ? $order->user->name : null,
-        'total_price' => (float) $order->total_price,
-        'status' => $order->status,
-        'order_type' => $order->order_type,
-        'created_at' => $order->created_at->format('Y-m-d H:i'),
-        'payment_method' => $order->payment_method, // <--- Tambahkan ini
-        'location' => $order->address, // <--- Tambahkan ini
-        'items' => $order->items->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'product_id' => $item->product_id,
-                'product_name' => $item->product ? $item->product->name : null,
-                'product_image' => $item->product ? $item->product->image : null,
-                'price' => (float) $item->price,
-                'quantity' => (int) $item->quantity,
-                'sugar' => $item->sugar,
-                'temperature' => $item->temperature,
-            ];
-        }),
-    ];
-}
-public function orderHistory()
-{
-    $orders = Order::with(['user', 'items.product'])
-        ->whereIn('status', ['completed', 'delivered'])
-        ->latest()
-        ->get();
-
-    $orders = $orders->map(function ($order) {
+    {
         return [
             'id' => $order->id,
             'customer_name' => $order->user ? $order->user->name : null,
@@ -240,7 +215,7 @@ public function orderHistory()
             'order_type' => $order->order_type,
             'created_at' => $order->created_at->format('Y-m-d H:i'),
             'payment_method' => $order->payment_method,
-            'location' => $order->address,
+            'location' => $order->address ?? '-', // Sesuaikan dengan field yang ada
             'items' => $order->items->map(function ($item) {
                 return [
                     'id' => $item->id,
@@ -254,8 +229,52 @@ public function orderHistory()
                 ];
             }),
         ];
-    });
+    }
 
-    return $this->success($orders);
-}
+    // Update total sales bulanan
+    private function updateMonthlySales($amount)
+    {
+        $currentMonth = date('Y-m');
+        $sales = \App\Models\MonthlySales::firstOrCreate(
+            ['month_year' => $currentMonth],
+            ['total_sales' => 0.00]
+        );
+        $sales->total_sales += $amount;
+        $sales->save();
+    }
+
+    public function orderHistory()
+    {
+        $orders = Order::with(['user', 'items.product'])
+            ->whereIn('status', ['completed', 'delivered'])
+            ->latest()
+            ->get();
+
+        $orders = $orders->map(function ($order) {
+            return [
+                'id' => $order->id,
+                'customer_name' => $order->user ? $order->user->name : null,
+                'total_price' => (float) $order->total_price,
+                'status' => $order->status,
+                'order_type' => $order->order_type,
+                'created_at' => $order->created_at->format('Y-m-d H:i'),
+                'payment_method' => $order->payment_method,
+                'location' => $order->address ?? '-', // Sesuaikan dengan field yang ada
+                'items' => $order->items->map(function ($item) {
+                    return [
+                        'id' => $item->id,
+                        'product_id' => $item->product_id,
+                        'product_name' => $item->product ? $item->product->name : null,
+                        'product_image' => $item->product ? $item->product->image : null,
+                        'price' => (float) $item->price,
+                        'quantity' => (int) $item->quantity,
+                        'sugar' => $item->sugar,
+                        'temperature' => $item->temperature,
+                    ];
+                }),
+            ];
+        });
+
+        return $this->success($orders);
+    }
 }

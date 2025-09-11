@@ -11,71 +11,68 @@
             padding: 20px;
             line-height: 1.5;
             font-size: 12px;
-            color: #000; /* Pastikan semua teks hitam */
+            color: #000;
         }
         .content {
-            width: 240px; /* Ukuran lebih cocok untuk struk 80mm */
+            width: 240px;
             margin: 0 auto;
             text-align: center;
         }
         .logo {
-            max-width: 100px; /* Ukuran logo */
-            margin: 0 auto 10px auto; /* Centered di atas dengan margin bawah */
+            max-width: 100px;
+            margin: 0 auto 10px auto;
             padding: 5px 0;
         }
         .header {
             font-size: 16px;
             font-weight: bold;
             margin-bottom: 5px;
-            color: #000; /* Hitam untuk header */
+            color: #000;
         }
         .address {
             font-size: 10px;
             margin-bottom: 5px;
-            color: #000; /* Hitam untuk alamat */
+            color: #000;
         }
         .date-time {
             font-size: 10px;
             margin-bottom: 5px;
-            color: #000; /* Hitam untuk tanggal */
+            color: #000;
         }
-        .collector {
-            font-size: 12px;
+        .info {
+            font-size: 10px;
             margin-bottom: 5px;
-            font-weight: bold;
-            color: #000; /* Hitam untuk kolektor */
         }
         .item {
             display: flex;
             justify-content: space-between;
             margin-bottom: 3px;
-            color: #000; /* Hitam untuk item */
+            color: #000;
         }
         .total {
             font-weight: bold;
             display: flex;
             justify-content: space-between;
             margin-top: 5px;
-            color: #000; /* Hitam untuk total */
+            color: #000;
         }
         .footer {
             font-size: 10px;
             margin-top: 10px;
-            color: #000; /* Hitam untuk footer */
+            color: #000;
         }
         .notes {
             font-size: 10px;
             margin-top: 5px;
-            color: #000; /* Hitam untuk notes */
+            color: #000;
         }
         hr {
             border: none;
-            border-top: 1px solid #000; /* Garis hitam */
+            border-top: 1px solid #000;
             margin: 8px 0;
         }
-        /* Pastikan gambar hitam putih */
         img {
-            filter: grayscale(100%); /* Ubah ke hitam putih */
+            filter: grayscale(100%);
             max-width: 100px;
             height: auto;
         }
@@ -83,15 +80,15 @@
 </head>
 <body>
     <div class="content">
-        <!-- Logo, sekarang benar-benar di tengah atas -->
+        <!-- Logo -->
         <div class="logo">
-            <img src="{{ $base64 }}" alt="Campaign Coffee Logo" style="max-width: 100px; height: auto;">
+            <img src="{{ $base64 }}" alt="Campaign Coffee Logo">
         </div>
 
         <!-- Header -->
         <div class="header">Campaign Coffee</div>
 
-        <!-- Address (from order) -->
+        <!-- Address -->
         <div class="address">
             {{ $order->address }}
         </div>
@@ -101,9 +98,9 @@
             {{ $order->created_at->format('d M Y H:i A') }}
         </div>
 
-        <!-- Collector (User Name) -->
-        <div class="collector">
-            {{ $order->user->name ?? 'Pelanggan' }}
+        <!-- 👉 Kita ganti ini: dari user.name ke "Pelanggan: Ello" -->
+        <div class="info">
+            Pelanggan: Ello
         </div>
 
         <!-- Garis di atas daftar produk -->

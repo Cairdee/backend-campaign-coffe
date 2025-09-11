@@ -79,12 +79,10 @@ class PaymentController extends Controller
             return $this->success(['message' => 'User not found'], 404);
         }
 
-        // Set user context untuk autentikasi
         $request->setUserResolver(function () use ($user) {
             return $user;
         });
 
-        // Ambil data checkout dari tabel checkout_sessions
         $checkoutData = DB::table('checkout_sessions')->where('midtrans_order_id', $payload->order_id)->first();
         if ($checkoutData) {
             $request->merge([
@@ -99,8 +97,8 @@ class PaymentController extends Controller
                 'midtrans_order_id' => $payload->order_id,
                 'status' => $payload->transaction_status,
                 'payment_method' => $payload->payment_type ?? 'midtrans',
-                'order_type' => 'pickup', // Default jika tidak ada data
-                'address' => '-', // Default jika tidak ada data
+                'order_type' => 'pickup',
+                'address' => '-',
             ]);
             Log::warning('No checkout data found for midtrans_order_id', ['midtrans_order_id' => $payload->order_id]);
         }
@@ -108,12 +106,10 @@ class PaymentController extends Controller
         if (in_array($payload->transaction_status, ['capture', 'settlement'])) {
             Log::info('Preparing to confirm payment', ['midtrans_order_id' => $payload->order_id, 'status' => $payload->transaction_status]);
 
-            // Panggil confirmPayment dengan user context
             $orderController = app('App\Http\Controllers\OrderController');
             $response = $orderController->confirmPayment($request);
             Log::info('Confirm payment response', ['response' => $response->getData()]);
 
-            // Hapus data checkout setelah digunakan
             if ($checkoutData) {
                 DB::table('checkout_sessions')->where('midtrans_order_id', $payload->order_id)->delete();
             }
@@ -121,8 +117,9 @@ class PaymentController extends Controller
             return $response;
         } elseif (in_array($payload->transaction_status, ['deny', 'cancel', 'expire'])) {
             Log::info('Payment failed, no order created', ['order_id' => $payload->order_id]);
-            // Hapus data checkout jika gagal
-            DB::table('checkout_sessions')->where('midtrans_order_id', $payload->order_id)->delete();
+            if ($checkoutData) {
+                DB::table('checkout_sessions')->where('midtrans_order_id', $payload->order_id)->delete();
+            }
             return $this->success(['message' => 'Payment failed, no order created'], 200);
         } elseif ($payload->transaction_status === 'pending') {
             Log::info('Payment pending, no order created yet', ['order_id' => $payload->order_id]);

@@ -18,6 +18,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Admin\ImageUploadController;
+use App\Http\Controllers\SalesController;
 
 // PUBLIC ROUTES
 Route::post('/register', [AuthController::class, 'register']);
@@ -27,7 +28,7 @@ Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
 Route::post('/api/auth/google/token', [AuthController::class, 'loginWithGoogleToken']);
 Route::get('/promotions', [PromotionController::class, 'index']);
 Route::get('/products', [ProductController::class, 'index']);
-Route::get('/products/{id}', [ProductController::class,'show']);
+Route::get('/products/{id}', [ProductController::class, 'show']);
 Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail']);
 Route::post('/reset-password', [ResetPasswordController::class, 'reset']);
 
@@ -69,12 +70,10 @@ Route::get('/payment/finish', [PaymentController::class, 'finish']);
 // SHIPPING
 Route::post('/calculate-ongkir', [ShippingController::class, 'calculateOngkir']);
 
-
-
 // ADMIN
 Route::prefix('admin')->middleware('auth:sanctum')->group(function () {
     Route::get('dashboard', [AdminController::class, 'dashboard']);
-     Route::get('orders', [AdminOrderController::class, 'index']);
+    Route::get('orders', [AdminOrderController::class, 'index']);
     Route::get('orders/completed', [AdminOrderController::class, 'completedOrders']);
     Route::get('orders/status/{status}', [AdminOrderController::class, 'filterByStatus']);
     Route::get('orders/{id}', [AdminOrderController::class, 'show']);
@@ -89,7 +88,6 @@ Route::prefix('admin')->middleware('auth:sanctum')->group(function () {
     Route::get('pickup-orders/in-progress', [AdminOrderController::class, 'pickupInProgress']);
     Route::get('pickup-orders/completed', [AdminOrderController::class, 'pickupCompleted']);
 
-
     Route::apiResource('products', AdminProductController::class);
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('promotions', PromotionController::class)->except(['update', 'show']);
@@ -101,7 +99,11 @@ Route::prefix('admin')->middleware('auth:sanctum')->group(function () {
     Route::delete('/products/{id}', [ProductController::class, 'destroy']);
 
     Route::post('/upload-image', [ImageUploadController::class, 'uploadImage']);
+
+    // Tambahan untuk Sales
+    Route::get('/sales', [SalesController::class, 'index']);
+    Route::get('/sales/current', [SalesController::class, 'currentMonth']);
 });
 
-//NOTIFICATIONS
+// NOTIFICATIONS
 Route::middleware('auth:sanctum')->get('/notifications', [NotificationController::class, 'index']);
