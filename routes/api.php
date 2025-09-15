@@ -103,6 +103,7 @@ Route::prefix('admin')->middleware('auth:sanctum')->group(function () {
     // Tambahan untuk Sales
     Route::get('/sales', [SalesController::class, 'index']);
     Route::get('/sales/current', [SalesController::class, 'currentMonth']);
+    Route::get('/admin/earningsByMonth', [AdminController::class, 'earningsByMonth']);
 });
 
 // NOTIFICATIONS
